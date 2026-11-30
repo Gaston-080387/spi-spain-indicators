@@ -242,6 +242,12 @@ and issues COPY INTO.
 - Fabric's connection test does not tolerate cold start well. Warm the
   database with a query before testing a new connection, or a timeout
   will look like a configuration fault.
+- A changed client IP fails the connection with error **40615**
+  (`Client with IP address … is not allowed`). It is not the auto-pause
+  error 40613, and `ipi_bronze_load.py` does not retry it. Fix: add a
+  firewall rule for the current IP, and delete it after the load.
+  Fabric does not need it: it connects through
+  `AllowAllWindowsAzureIps` (2026-11-30).
 
 ---
 
@@ -306,6 +312,12 @@ and issues COPY INTO.
   therefore differ in this column name; each Silver dataflow filters on
   its own.
 - Bronze: 309,960 rows, matching the staging table. Gold: 8,379 rows.
+- `staging_ipi_raw` holds exactly **504 rows per period** (2026-11-30):
+  621 periods, 1975M01 to 2026M09, 312,984 rows. A refresh grows by a
+  multiple of 504; any other delta means a partial or revised download.
+- The staging table keeps INE's CSV headers as column names
+  (`Comunidades y Ciudades Autónomas`, `Periodo`, …), not the snake_case
+  names in Phase 4 §2.2.4.
 
 ### Encoding is not consistent across INE endpoints
 
@@ -347,6 +359,26 @@ BOM).
 - MITMA revises past months between releases. Two downloads of the same
   file months apart differ on earlier values, e.g. the 2025 national
   total of table 8: 6,876,428 vs 6,875,278 thousand EUR.
+- **MITMA moved the files** (found 2026-11-30). The old URL
+  `https://apps.fomento.gob.es/BoletinOnline/sedal/<id>.XLS` returns
+  503. The new URL is
+  `https://cdn.transportes.gob.es/estadistica/BoletinOnline/<id>.xls`:
+  new host, `sedal` dropped, lowercase extension. SPI requests the
+  lowercase name; the uppercase name on the new host was not tested
+  (ADR-013, addendum 2026-11-30).
+- The layout survived the move unchanged: sheet names, column counts,
+  the `01401600` offset and the first monthly row, checked against the
+  May local copies.
+- All four new files are 147,392 bytes with the same `Last-Modified`,
+  yet their contents differ (12 / 14 / 12 / 13 columns, four different
+  MD5 hashes). XLS pads files to 512-byte blocks, so file size is not
+  a fingerprint.
+- Revisions can be large. Between the May copies and the 2026-11-24
+  files, 27 of 1,308 shared values changed. Estado, Nacional, 2026-02
+  went from 231.5k to 1,015.3k thousand EUR. Checked 2026-11-30 in the
+  raw cell of `01401400.xls` (row `feb.` 2026, TOTAL: 1,015,339.34):
+  the value is MITMA's, not a parsing error, and in line with 2025-02
+  (898,855.63). The first release of a month can be far from complete.
 
 ### Tax (AEAT)
 

@@ -1404,6 +1404,39 @@ record wrong, and one missing.
 
 The Decision is unchanged. Layout parsing is specified in ADR-016.
 
+### Addendum — 2026-11-30: MITMA source URL move
+
+**Context.** MITMA moved the four files to a new host. The old base URL
+returns 503, so `spi_nb_bronze_construction` failed at
+`raise_for_status()`. New pattern:
+`https://cdn.transportes.gob.es/estadistica/BoletinOnline/<id>.xls`,
+with the extension in lowercase.
+
+**Decision.** `file_id` stays as it is (`01401400.XLS`, …). The new
+base goes in `URL_BASE`, and the download URL lowercases the ID:
+`f"{URL_BASE}{file_id.lower()}"`. The same change is made in the local
+loader `cons_bronze_load.py`.
+
+**Rationale.**
+
+- `file_id` is the dataset's identity; the URL spelling is a detail of
+  the host. Keeping them apart limits the change to where the URL is
+  built.
+- `_source_file` keeps its values. Silver's `split_files` rejects
+  unknown names, so renaming the IDs would have required a coordinated
+  change to Silver.
+- The filenames recorded in this ADR, ADR-016 and `lessons-learned.md`
+  stay valid.
+
+**Alternative considered.** Rename `file_id` to `.xls` in Bronze, the
+loader and Silver together. Rejected: wider change, rewrites the stored
+`_source_file` values, and leaves this log's filenames out of date.
+
+**Verified.** The layout is unchanged (`lessons-learned.md`,
+Construction). Local test against the new host: 985 Bronze rows,
+`_source_file` unchanged, Silver guards passed, 1,350 rows to 2026-09.
+In Fabric: `spi_pl_master` validation of 2026-11-30 (ADR-018).
+
 ## ADR-014 — Gold load for Energy, Construction and Tax as a T-SQL stored procedure
 
 **Date:** 2026-10-04
@@ -2254,6 +2287,41 @@ Failed, and the On-success links stop the chain. This differs from the
 2026-10-13 finding, where a per-source pipeline whose Script activity
 succeeded after a failed Notebook reported Succeeded to its parent. The
 master needs no gate of its own: the layer gates are the failure signal.
+
+### Validation — 2026-11-30: `spi_pl_master` (v1.1 Step 0 refresh)
+
+Data refresh before v1.1, on F2 `spifabricswc`. Preconditions: IPI
+staging reloaded from INE (`ipi_bronze_load.py`, 312,984 rows, latest
+period 2026M09). Construction URLs moved (ADR-013, addendum
+2026-11-30).
+
+| Run | Run ID | Result |
+|---|---|---|
+| Success | `2f611e02-ac08-407c-a1bd-b40272be61f0` | Succeeded in ~20 min |
+
+Bronze 10m32s, Silver 5m19s, Gold 4m12s. All validation checks healthy:
+Gold equals Silver for all five sources, no rows from the anomaly
+checks, calendar 197501–202612 (624 rows) as expected.
+
+| Source | 2026-10-16 | 2026-11-30 | Δ | Max period |
+|---|---|---|---|---|
+| IPC (1) | 12,474 | 12,516 | +42 | 202610 |
+| IPI (2) | 8,484 | 8,505 | +21 | 202609 |
+| Energy (3) | 457 | 458 | +1 | 202610 |
+| Construction (4) | 1,338 | 1,350 | +12 | 202609 |
+| Tax (5) | 3,540 | 3,570 | +30 | 202610 |
+
+Every source advanced by exactly one period. Construction Gold includes
+MITMA's revisions of past months (ADR-016, Consequences).
+
+**Not done:** Power BI refresh. Power BI Desktop is Windows-only;
+deferred to a later F2 session.
+
+**Open:** `spi_dim_calendar` ends at 202612. The IPC and IPI Gold
+dataflows compute `calendar_key` without a lookup, so a 2027 period
+would load with no calendar row and no error. Decision deferred to
+after v1.1: calendar horizon (static vs rolling), plus an orphan-key
+check in `spi_validation_checks.sql`.
 
 ## ADR-019 — Paid Fabric capacity in Sweden Central
 
