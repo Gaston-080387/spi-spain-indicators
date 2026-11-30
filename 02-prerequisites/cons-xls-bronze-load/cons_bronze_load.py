@@ -26,7 +26,7 @@ log = logging.getLogger("cons_xls_bronze_load")
 # ────────────────────────────────────────────────────────────────────────────
 # Configure environment variables
 # ────────────────────────────────────────────────────────────────────────────
-URL_BASE = "https://apps.fomento.gob.es/BoletinOnline/sedal/"
+URL_BASE = "https://cdn.transportes.gob.es/estadistica/BoletinOnline/"
 FILES = [
     {"file_id": "01401400.XLS", "agent": "estado",  "is_continuation": False},
     {"file_id": "01401600.XLS", "agent": "estado",  "is_continuation": True},
@@ -48,7 +48,7 @@ def download_file(file_id: str) -> Path:
     Returns:
         Path: Local path to the downloaded XLS file.    
     """
-    xls_path = f"{URL_BASE}{file_id}"
+    xls_path = f"{URL_BASE}{file_id.lower()}"
     input_path_folder = Path(INPUT_FOLDER) / file_id
     log.info("Downloading: %s", file_id)
     response = requests.get(xls_path)
