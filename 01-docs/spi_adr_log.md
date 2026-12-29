@@ -42,6 +42,7 @@ truth are marked `[TBC: …]` and listed in the delivery note.
 | 018 | Layer orchestration: layer pipelines invoke the per-source pipelines | Accepted | Layer and master pipelines, log gate, Sprint 7 |
 | 019 | Paid Fabric capacity in Sweden Central | Accepted | Capacity strategy, Sprint 8 rebuild |
 | 020 | Power BI semantic model in Import mode, saved as PBIP | Accepted | Semantic model, report |
+| 021 | Dev/Test/Prod workspaces on a single F2 capacity | Proposed | Environment strategy, CI/CD |
 
 ---
 
@@ -2492,3 +2493,105 @@ reviewable in Git.
     the calendar is monthly and cannot be marked as a date table.
   - Construction uses a rolling 12-month annual rate on its regional
     chart, because single large tenders make the monthly rate unreadable.
+
+---
+
+## ADR-021 — Dev/Test/Prod workspaces on a single F2 capacity
+
+**Date:** 2026-12-29
+**Status:** Proposed
+
+### Context
+
+ADR-011 (2026-09-29) kept a single workspace, with no Test or Prod and
+no deployment pipeline. It gave two reasons:
+
+- **Time.** The split cost ~8–10 h inside a window that ended with the
+  trial capacity.
+- **Risk.** Every Dataflow Gen2 hardcodes the Dev `workspaceId` and
+  `lakehouseId`, and nobody had checked how to rebind them.
+
+Both have changed:
+
+- v1.0 is published, and SPI runs on its own paid capacity (ADR-019).
+  There is no expiry date.
+- The rebinding problem now has a documented answer. All five dataflows
+  are Dataflow Gen2 (CI/CD) items (checked 2026-12-10), the type that
+  can read values from a Variable Library. The answer is not tested on
+  SPI yet.
+
+The goal has changed too. v1.1 exists to practise and demonstrate
+platform governance and CI/CD, which ADR-011 left out on purpose.
+
+### Decision
+
+**Three workspaces, one per environment, all on the F2 `spifabricswc`.**
+
+| Environment | Workspace | Purpose |
+|---|---|---|
+| Dev | `spi-spain-indicators-dev` (existing) | Build and unit-check |
+| Test | `spi-spain-indicators-test` | Validate a full run before release |
+| Prod | `spi-spain-indicators-prod` | Released version |
+
+- **Git is connected to Dev only.** Test and Prod receive content from a
+  Fabric deployment pipeline (Dev → Test → Prod), never by hand.
+- **Each environment has its own Lakehouse and Warehouse**, and loads its
+  own data from the sources. No environment reads another one's data.
+- **Roles are assigned to Microsoft Entra security groups**, not to
+  people:
+
+| Group | Dev | Test | Prod |
+|---|---|---|---|
+| `sg-spi-admins` | Admin | Admin | Admin |
+| `sg-spi-developers` | Contributor | Contributor | Viewer |
+| `sg-spi-viewers` | — | — | Viewer |
+
+### Rationale
+
+- **One workspace per environment is how Fabric works.** Git integration
+  and deployment pipelines both link one workspace to one environment.
+- **Git on Dev only avoids three long-lived branches** in a repository
+  with one developer. It is a workflow Microsoft documents for Fabric.
+- **Groups separate access from people.** Someone joins or leaves by
+  changing group membership; the workspaces are not touched.
+- **Developers only read Prod.** A change reaches Prod through the
+  pipeline, so there is a record of it.
+
+### Alternatives considered
+
+**Keep the single workspace (ADR-011).** Rejected: its two reasons no
+longer hold, and it leaves governance and CI/CD undemonstrated.
+
+**One capacity per environment.** The usual choice for a client, because
+a heavy Dev job cannot then slow Prod down. Rejected on cost: three
+capacities for a project with one user. See the trade-off below.
+
+**Dev and Prod only.** Cheaper to maintain. Rejected: Test is where a
+release is validated, and it is what clients normally have.
+
+**Git connected to all three workspaces.** Rejected: one branch per
+environment to keep in step, with no benefit for a single developer.
+
+### Consequences
+
+- **Supersedes ADR-011**, once this record is accepted.
+- **Accepted trade-off: the environments share compute.** A run in Dev
+  uses the same capacity as Prod. One full run commits about 3.4% of the
+  F2's 24-hour budget (`lessons-learned.md`, 2026-12-29), so volume is
+  not a concern. Runs are launched one environment at a time.
+- **The groups have one real member.** They demonstrate the access model;
+  they do not enforce separation of duties between people.
+- The existing Dev workspace keeps its name and its content.
+
+### To verify before promoting anything
+
+- **Dataflow destinations.** They always store absolute references and are
+  not rebound on deployment. Planned fix: a Variable Library holding the
+  IDs per environment. To be proved on one dataflow first.
+- **Warehouse collation.** It is fixed at creation (ADR-008). Whether the
+  deployment pipeline creates `spi_warehouse` in Test with the same
+  case-insensitive collation is not known.
+- **Dataflows and automated deployment.** Part of Microsoft's
+  documentation lists dataflows, or their deployment by a service
+  principal, as unsupported in the deployment pipeline APIs. This affects
+  the GitHub Actions step and must be checked before designing it.
