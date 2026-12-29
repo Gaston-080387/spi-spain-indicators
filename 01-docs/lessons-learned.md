@@ -263,8 +263,24 @@ and issues COPY INTO.
   per region. Creation fails with "RegionalQuota: 0". The automatic
   increase can be rejected; then a support ticket is needed. Check the
   quota (Quotas > Microsoft Fabric) before planning a capacity move.
-- Overage protection is on by default; it bills usage above the SKU.
-  Turned off for SPI.
+- *Capacity overage* bills usage above the SKU. It was on when SPI's
+  capacity was set up, and was turned off. Microsoft documents it as
+  opt-in, so check the setting on every new capacity. It is not
+  *overage protection*, which is the 10 minutes of future capacity that
+  jobs can use before throttling starts.
+
+### Capacity Metrics findings (2026-12-05)
+
+- One full run of `spi_pl_master` commits about 2.23% of the F2's 24-hour
+  budget, with no carryforward. The cost is the same on every run.
+- The Warehouse is the largest consumer, at about 44% of the CUs.
+- Pausing settles all smoothed future usage at once. The Metrics app shows
+  it as a spike (about 10,600% here). It is accounting, not load.
+- On a capacity that is paused after each session, the average and peak
+  cards are therefore misleading. Read the throttling charts instead.
+- The Metrics app semantic model lives in its own workspace. Its scheduled
+  refresh was disabled after inactivity: refresh it by hand after a run.
+- Azure budgets send alerts. They do not stop spending.
 
 ---
 
