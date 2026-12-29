@@ -271,8 +271,9 @@ and issues COPY INTO.
 
 ### Capacity Metrics findings (2026-12-05)
 
-- One full run of `spi_pl_master` commits about 2.23% of the F2's 24-hour
-  budget, with no carryforward. The cost is the same on every run.
+- One full run of `spi_pl_master` committed about 2.23% of the F2's
+  24-hour budget, with no carryforward. On 2026-12-29 it was higher, about
+  3.4% per run (see below). Cause of the difference not identified.
 - The Warehouse is the largest consumer, at about 44% of the CUs.
 - Pausing settles all smoothed future usage at once. The Metrics app shows
   it as a spike (about 10,600% here). It is accounting, not load.
@@ -281,6 +282,39 @@ and issues COPY INTO.
 - The Metrics app semantic model lives in its own workspace. Its scheduled
   refresh was disabled after inactivity: refresh it by hand after a run.
 - Azure budgets send alerts. They do not stop spending.
+
+### Surge protection test (2026-12-29)
+
+Setup: F2, capacity-level surge protection on background operations,
+rejection at 15% (the minimum) and recovery at 10%. `spi_pl_master` ran in
+a sequential loop, without pausing. Times are local (CET).
+
+| Time | Event |
+|---|---|
+| 12:21 | First run starts |
+| 13:57 | 24-hour background at 14.39%, during the fifth run |
+| 14:00 | `Overloaded` / `SurgeProtectionActive` |
+| 15:20 | 24-hour background at 18.79% |
+| 15:38 | Capacity resized to F4: `Active` / `NotOverloaded` |
+| 15:40 | New full run on F4: succeeded in 18 min |
+
+- **The error looks like a pipeline fault.** The activity reports
+  `BadRequest` and failure type *User configuration issue*. The real cause,
+  a surge protection usage limit, is only in the message details (for the
+  dataflow, with error code `CapacityLimitExceeded`).
+- **Check *System events* first** (Metrics app, Compute page). The
+  *Background rejection* chart kept showing *No background rejection*,
+  because it only tracks the 100% limit.
+- **The rejection threshold is not a ceiling.** Usage went from 15% to
+  18.79% after the block started.
+- **The block lasts until usage falls below the recovery threshold**, not
+  the rejection threshold.
+- **Scaling up released the block.** F4 doubles the capacity, so the same
+  usage weighs about half. Turn surge protection off, or raise the
+  thresholds, before scaling back down: the percentage doubles again.
+- **A run can be cut halfway.** The fifth run finished Bronze and failed
+  in Silver. A full rerun was used to repair the data.
+- The Metrics app showed times one hour ahead of local time.
 
 ---
 
