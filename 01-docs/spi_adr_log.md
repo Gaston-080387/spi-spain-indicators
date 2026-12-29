@@ -32,7 +32,7 @@ truth are marked `[TBC: …]` and listed in the delivery note.
 | 008 | Warehouse collation: case-insensitive  | Accepted | Gold layer |
 | 009 | Logging: target, write mechanisms and status model | Accepted | Infrastructure |
 | 010 | Gold load strategy for Dataflow sources: seeded dimensions, delete-by-source + append | Accepted | Gold fact load, Sprint 7 pipeline |
-| 011 | Single workspace: no separate PROD environment | Accepted; paid-capacity region superseded by 019 | Environment strategy |
+| 011 | Single workspace: no separate PROD environment | Superseded by 021 | Environment strategy |
 | 012 | Bronze notebooks on the Fabric Python runtime | Accepted | Bronze notebooks, Sprint 5 |
 | 013 | Construction Bronze stores the raw XLS grid | Accepted | Construction Bronze notebook, Sprint 6 Silver |
 | 014 | Gold load for Energy, Construction and Tax as a T-SQL stored procedure | Accepted | Gold fact load, Sprint 6 |
@@ -42,7 +42,7 @@ truth are marked `[TBC: …]` and listed in the delivery note.
 | 018 | Layer orchestration: layer pipelines invoke the per-source pipelines | Accepted | Layer and master pipelines, log gate, Sprint 7 |
 | 019 | Paid Fabric capacity in Sweden Central | Accepted | Capacity strategy, Sprint 8 rebuild |
 | 020 | Power BI semantic model in Import mode, saved as PBIP | Accepted | Semantic model, report |
-| 021 | Dev/Test/Prod workspaces on a single F2 capacity | Proposed | Environment strategy, CI/CD |
+| 021 | Dev/Test/Prod workspaces on a single F2 capacity | Accepted | Environment strategy, CI/CD |
 
 ---
 
@@ -1086,6 +1086,12 @@ Central (ADR-019), and a workspace cannot move across regions, so the
 workspace is rebuilt from the repository after the trial instead of
 being reassigned. The capacity move no longer has to complete before
 trial expiry. See ADR-019.
+
+### Addendum — 2026-12-29: superseded by ADR-021
+
+Both reasons for this decision have expired: there is no trial deadline,
+and the ID-rebinding problem has a documented answer to test. SPI now has
+Dev, Test and Prod workspaces. See ADR-021.
 
 ## ADR-012 — Bronze notebooks on the Fabric Python runtime
 
@@ -2499,7 +2505,7 @@ reviewable in Git.
 ## ADR-021 — Dev/Test/Prod workspaces on a single F2 capacity
 
 **Date:** 2026-12-29
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -2574,7 +2580,7 @@ environment to keep in step, with no benefit for a single developer.
 
 ### Consequences
 
-- **Supersedes ADR-011**, once this record is accepted.
+- **Supersedes ADR-011.**
 - **Accepted trade-off: the environments share compute.** A run in Dev
   uses the same capacity as Prod. One full run commits about 3.4% of the
   F2's 24-hour budget (`lessons-learned.md`, 2026-12-29), so volume is
@@ -2595,3 +2601,16 @@ environment to keep in step, with no benefit for a single developer.
   documentation lists dataflows, or their deployment by a service
   principal, as unsupported in the deployment pipeline APIs. This affects
   the GitHub Actions step and must be checked before designing it.
+
+### Implementation — 2026-12-29
+
+- The three security groups exist in Microsoft Entra ID, with assigned
+  membership.
+- `spi-spain-indicators-test` and `spi-spain-indicators-prod` exist on
+  `spifabricswc`, empty. Their content will arrive with the deployment
+  pipeline.
+- The group roles are assigned in the three workspaces as decided. The
+  creator also keeps a personal Admin role in each one, as a fallback.
+- The old trial workspace, `spi-spain-indicators-dev-trial`, was empty and
+  has been deleted.
+- Not done yet: Git connection of Dev, and the deployment pipeline.

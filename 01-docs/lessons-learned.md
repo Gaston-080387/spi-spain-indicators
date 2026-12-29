@@ -315,6 +315,10 @@ a sequential loop, without pausing. Times are local (CET).
 - **A run can be cut halfway.** The fifth run finished Bronze and failed
   in Silver. A full rerun was used to repair the data.
 - The Metrics app showed times one hour ahead of local time.
+- **Throttling notifications accept only addresses of the organization.**
+  Gmail and personal Outlook addresses were rejected. SPI alerts the
+  capacity admins at 80% and when the capacity is exceeded, and shows a
+  banner when it throttles.
 
 ---
 
