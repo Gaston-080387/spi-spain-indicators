@@ -29,7 +29,7 @@ truth are marked `[TBC: …]` and listed in the delivery note.
 | 005 | Last run ordered by start_time | Accepted | Source ingestion |
 | 006 | Capacity region and SKU decision | Accepted | Capacity strategy |
 | 007 | Bronze ingestion orchestration | Accepted | Bronze pipeline |
-| 008 | Warehouse collation: case-insensitive  | Accepted | Gold layer |
+| 008 | Warehouse collation: case-sensitive (reversed by addendum 2026-12-30) | Accepted | Gold layer |
 | 009 | Logging: target, write mechanisms and status model | Accepted | Infrastructure |
 | 010 | Gold load strategy for Dataflow sources: seeded dimensions, delete-by-source + append | Accepted | Gold fact load, Sprint 7 pipeline |
 | 011 | Single workspace: no separate PROD environment | Superseded by 021 | Environment strategy |
@@ -579,6 +579,54 @@ the join-correctness risk is material and manifests silently.
 - The PROD warehouse created in Sprint 8 must be created in a
   workspace with the same collation setting, or DEV and PROD will
   diverge in join behaviour. Verify before creating PROD.
+
+### Addendum — 2026-12-30: case-sensitive, the Fabric default
+
+**Reverses the Decision above.** The rest of the record is kept as
+written.
+
+**Finding.** `spi_warehouse` in Dev is `Latin1_General_100_BIN2_UTF8`,
+case-sensitive, and so is the SQL analytics endpoint of `spi_lakehouse`
+(`sys.databases`, 2026-12-30). Both were created on 2026-10-21, in the
+rebuild on F2 (ADR-019). The workspace collation setting is at the Fabric
+default, and `rebuild_checklist.md` did not list it, so it was most likely
+missed. The repository kept describing a case-insensitive Warehouse.
+
+**Decision.** Use the Fabric default, `Latin1_General_100_BIN2_UTF8`, in
+Dev, Test and Prod. The existing Warehouse is not recreated.
+
+**Why the original reason no longer holds.** The risk was a difference in
+capitalisation dropping rows with no error. A missing key now stops the
+load instead:
+
+- `dbo.spi_sp_gold_load` throws on a null key before it touches the fact
+  (ADR-014).
+- The IPC and IPI Gold dataflows resolve their text keys in M, not in the
+  Warehouse, so its collation does not affect them. The fact's key columns
+  are `NOT NULL`, so an unresolved key cannot be stored.
+- Join values are copied from the source data, not retyped (ADR-010).
+
+The Warehouse has been case-sensitive since 2026-10-21, and the validation
+of 2026-12-30 found Gold equal to Silver and no orphan keys (ADR-018).
+
+**Alternatives considered.**
+
+- **Recreate the Dev Warehouse as case-insensitive.** Rejected: it gets a
+  new ID, which appears in 17 files under `03-src/`, besides the dataflow
+  destinations and the Power BI source, for no gain in the data.
+- **Case-insensitive in Test and Prod only.** Rejected: the same query
+  could work in one environment and fail in another.
+
+**Consequences.**
+
+- Object and column names must be written with their exact capitalisation
+  in T-SQL.
+- Test and Prod need no change: both workspaces are at the default
+  (checked 2026-12-30).
+- Partly answers "Warehouse collation" in ADR-021, "To verify before
+  promoting anything": source and targets now share the default. The
+  collation of each deployed Warehouse is still checked before its first
+  load.
 
 ## ADR-009 — Logging: target, write mechanisms and status model
 

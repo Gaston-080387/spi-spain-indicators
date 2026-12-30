@@ -206,8 +206,9 @@ run on it is unverified.
 - No `IDENTITY`. Surrogate keys are assigned in load logic.
 - Constraints are never enforced. Uniqueness is the load logic's
   responsibility.
-- Collation is case-insensitive, accent-sensitive
-  (`Latin1_General_100_CI_AS_KS_WS_SC_UTF8`).
+- Collation is case-sensitive (`Latin1_General_100_BIN2_UTF8`, the Fabric
+  default). Write object and column names with their exact capitalisation
+  (ADR-008, addendum 2026-12-30).
 
 **Lakehouse SQL analytics endpoint is read-only.** T-SQL cannot INSERT
 into Lakehouse Delta tables. This is why the log table lives in the

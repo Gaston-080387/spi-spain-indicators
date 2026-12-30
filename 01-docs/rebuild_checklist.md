@@ -48,6 +48,10 @@ captured.
       write to `…/Tables/<table>`, with no `dbo/` segment (§6). A
       schema-enabled Lakehouse puts tables under `Tables/dbo/`. Check the
       schemas option in the creation dialog; its default is unverified.
+- [ ] **Check the workspace collation before creating `spi_warehouse`.**
+      Workspace settings → Data Warehouse → Collations: Case sensitive,
+      the default (ADR-008, addendum 2026-12-30). A Warehouse inherits it
+      at creation and it cannot be changed afterwards. Added 2026-12-30.
 - [ ] **Notebooks: check the runtime after import.** The repo notebooks
       carry the Python-runtime kernel metadata (`jupyter_python`, since
       2026-10-16). Confirm each opens on Python, not PySpark (ADR-012).

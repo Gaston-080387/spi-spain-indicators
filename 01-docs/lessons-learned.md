@@ -480,6 +480,12 @@ BOM).
 - The **Lakehouse schemas** option is off by default in the creation dialog.
 - A stored procedure that reads Lakehouse tables through three-part names
   can be created before those tables exist.
+- **Workspace settings are not in the repository.** The Warehouse collation
+  is inherited from the workspace, so the rebuilt Warehouse came out
+  case-sensitive while the ADR said the opposite. Found on 2026-12-30, two
+  months later. After a rebuild, check the real value, not the document:
+  `SELECT name, collation_name FROM sys.databases;` (ADR-008, addendum
+  2026-12-30).
 
 ## Power BI Desktop
 

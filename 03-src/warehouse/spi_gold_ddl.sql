@@ -4,8 +4,8 @@
    Star schema: 1 fact + 4 dimensions, all in the dbo schema.
 
    Target engine: Microsoft Fabric Warehouse (T-SQL / Polaris).
-   Default DB collation: Latin1_General_100_CI_AS_KS_WS_SC_UTF8 (UTF-8,
-   case-insensitive; ADR-008).
+   Default DB collation: Latin1_General_100_BIN2_UTF8 (UTF-8,
+   case-sensitive; ADR-008, addendum 2026-12-30).
    Run order: dimensions first, seeds next, fact last.
 
    ---------------------------------------------------------------------
