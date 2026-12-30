@@ -105,9 +105,10 @@ activities use the same shape. Its Lookup does have the connection ID.
 | `spi_df_gold_ipc` | `6cb21ab8-9fb9-427b-bcb0-62a7e66cdbc3` | `spi_pl_gold` |
 | `spi_df_gold_ipi` | `5ec5cbee-80a6-45d2-aa7d-c2e51124cc53` | `spi_pl_gold` |
 
-`spi_df_gold_dimensions` is not referenced by any pipeline.
+`spi_df_gold_dimensions` is referenced by `spi_pl_gold` since 2026-12-30
+(`df_gold_dimensions`; ID in `rebuild_id_map.md`).
 
-- [ ] All four
+- [ ] All five
 
 ## 5. Invoked pipeline IDs (`pipeline.referenceName` in Invoke pipeline (Legacy))
 

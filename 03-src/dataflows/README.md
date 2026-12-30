@@ -20,3 +20,5 @@ Destinations, update methods and column mappings are not in the `.pq`
 exports; see `destinations.md`.
 
 `spi_df_gold_dimensions` owns the three dimensions it loads (ADR-010).
+`spi_pl_gold` refreshes it at the start of every run, as `df_gold_dimensions`
+(ADR-018, addendum 2026-12-30).

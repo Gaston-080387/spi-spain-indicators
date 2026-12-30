@@ -46,6 +46,7 @@ The old workspace was renamed `spi-spain-indicators-dev-trial` to free the name.
 
 | Gold layer item | Old | New |
 |---|---|---|
+| `spi_df_gold_dimensions` | not recorded | `fdd1a785-8041-45d8-af52-fa8d598ce65a` (added 2026-12-30) |
 | `spi_df_gold_ipc` | `6cb21ab8-9fb9-427b-bcb0-62a7e66cdbc3` | `9be686c7-dd0e-4f07-8f1a-4e3c5643de77` |
 | `spi_df_gold_ipi` | `5ec5cbee-80a6-45d2-aa7d-c2e51124cc53` | `24d959d7-3953-4a21-bd5e-683cf081d47f` |
 | `spi_nb_gold_refresh_sql_endpoint` | `db02c520-4b6f-4c6c-a654-ab60e499fa5b` | `e2fe7a3a-cb77-47da-80f5-9b602db8b743` |

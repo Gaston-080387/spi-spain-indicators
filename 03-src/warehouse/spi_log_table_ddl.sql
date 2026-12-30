@@ -17,7 +17,7 @@ CREATE TABLE dbo.spi_log_pipeline_execution (
     run_id           VARCHAR(36)   NOT NULL,  -- GUID from master pipeline
     pipeline_name    VARCHAR(100)  NOT NULL,  -- e.g. spi_pl_bronze_energy
     layer            VARCHAR(10)   NOT NULL,  -- bronze | silver | gold
-    source           VARCHAR(20)   NOT NULL,  -- ipc | ipi | energy | construction | tax | all
+    source           VARCHAR(20)   NOT NULL,  -- ipc | ipi | energy | construction | tax | dimensions | all
     status           VARCHAR(10)   NOT NULL,  -- running | success | failed
     start_time       DATETIME2(6)  NOT NULL,  -- UTC
     end_time         DATETIME2(6)  NULL,      -- UTC; null while running

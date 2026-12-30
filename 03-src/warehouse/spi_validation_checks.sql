@@ -127,8 +127,10 @@ ORDER BY f.source_key;
 /* 6. Calendar range -----------------------------------------------------
    Expected: actual = expected in all three pairs. spi_df_gold_dimensions
    generates 1975-01 to December of the year of its last refresh
-   (ADR-010, addendum 2026-10-15). A mismatch in a new year means the
-   dimension dataflow has not been refreshed since the year changed. */
+   (ADR-010, addendum 2026-10-15). spi_pl_gold refreshes it at the start
+   of every run (ADR-018, addendum 2026-12-30), so a mismatch in a new
+   year means Gold has not run since the year changed, or its dimension
+   refresh failed. */
 
 SELECT MIN(calendar_key)                    AS first_key,
        197501                               AS expected_first_key,

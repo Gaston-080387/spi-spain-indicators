@@ -6,7 +6,14 @@
             {
                 "name": "scr_delete_gold_ipc",
                 "type": "Script",
-                "dependsOn": [],
+                "dependsOn": [
+                    {
+                        "activity": "scr_log_gold_dimensions",
+                        "dependencyConditions": [
+                            "Completed"
+                        ]
+                    }
+                ],
                 "policy": {
                     "timeout": "0.12:00:00",
                     "retry": 0,
@@ -392,7 +399,7 @@
                 ],
                 "typeProperties": {
                     "expression": {
-                        "value": "@or(less(activity('lkp_gate_gold').output.firstRow.sources_logged, 5), greater(activity('lkp_gate_gold').output.firstRow.failed_count, 0))",
+                        "value": "@or(less(activity('lkp_gate_gold').output.firstRow.sources_logged, 6), greater(activity('lkp_gate_gold').output.firstRow.failed_count, 0))",
                         "type": "Expression"
                     },
                     "ifFalseActivities": [],
@@ -403,13 +410,75 @@
                             "dependsOn": [],
                             "typeProperties": {
                                 "message": {
-                                    "value": "@concat('Gold gate failed. Sources logged: ', string(activity('lkp_gate_gold').output.firstRow.sources_logged), '/5. Failed: ', activity('lkp_gate_gold').output.firstRow.failed_sources)",
+                                    "value": "@concat('Gold gate failed. Sources logged: ', string(activity('lkp_gate_gold').output.firstRow.sources_logged), '/6. Failed: ', activity('lkp_gate_gold').output.firstRow.failed_sources)",
                                     "type": "Expression"
                                 },
                                 "errorCode": "GATE_GOLD"
                             }
                         }
                     ]
+                }
+            },
+            {
+                "name": "df_gold_dimensions",
+                "type": "RefreshDataflow",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "dataflowId": "fdd1a785-8041-45d8-af52-fa8d598ce65a",
+                    "workspaceId": "49d06868-a854-4e7b-840b-3d66fba1d24a",
+                    "notifyOption": "NoNotification",
+                    "dataflowType": "DataflowFabric",
+                    "executeMashupQueriesOnly": true
+                }
+            },
+            {
+                "name": "scr_log_gold_dimensions",
+                "type": "Script",
+                "dependsOn": [
+                    {
+                        "activity": "df_gold_dimensions",
+                        "dependencyConditions": [
+                            "Completed"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "linkedService": {
+                    "name": "spi_warehouse",
+                    "properties": {
+                        "annotations": [],
+                        "type": "DataWarehouse",
+                        "typeProperties": {
+                            "endpoint": "s75vfahvn26u3ixeltcyscwbvy-nbunaskuvb5u5balhvtpxiosji.datawarehouse.fabric.microsoft.com",
+                            "artifactId": "798e8494-dd44-4996-8212-44adb3661863",
+                            "workspaceId": "49d06868-a854-4e7b-840b-3d66fba1d24a"
+                        }
+                    }
+                },
+                "typeProperties": {
+                    "scripts": [
+                        {
+                            "type": "Query",
+                            "text": {
+                                "value": "INSERT INTO dbo.spi_log_pipeline_execution\n      (run_id, pipeline_name, layer, source, status, start_time, end_time, error_message, rows_processed)\n  VALUES\n      ('@{if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)}',\n       'spi_pl_gold',\n       'gold',\n       'dimensions',\n       '@{if(equals(activity('df_gold_dimensions').Status, 'Succeeded'), 'success', 'failed')}',\n       '@{utcnow()}',\n       '@{utcnow()}',\n       @{if(equals(activity('df_gold_dimensions').Status, 'Succeeded'), 'NULL', concat('LEFT(''', replace(string(activity('df_gold_dimensions').Error.message), '''', ''''''), ''', 4000)'))},\n       NULL);",
+                                "type": "Expression"
+                            }
+                        }
+                    ],
+                    "scriptBlockExecutionTimeout": "02:00:00"
                 }
             }
         ],

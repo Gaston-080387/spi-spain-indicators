@@ -2330,6 +2330,56 @@ would load with no calendar row and no error. Decision deferred to
 after v1.1: calendar horizon (static vs rolling), plus an orphan-key
 check in `spi_validation_checks.sql`.
 
+### Addendum — 2026-12-30: `spi_pl_gold` refreshes the dimensions
+
+Closes the **Open** point of the 2026-11-30 validation (calendar horizon)
+and replaces "Dimension dataflow not refreshed" and "The gate expects 5
+sources" in the 2026-10-15 addendum, for Gold only.
+
+**Problem.** `spi_df_gold_dimensions` already generates the calendar up to
+December of the current year, but no pipeline ran it. The calendar only
+moved forward if someone remembered to refresh it every January.
+
+**Decision.** `spi_pl_gold` refreshes the dimensions first, on every run:
+
+    df_gold_dimensions → scr_log_gold_dimensions → scr_delete_gold_ipc → …
+
+- The links are **On completion**, like the rest of the pipeline.
+- `scr_log_gold_dimensions` writes one log row, `source = 'dimensions'`,
+  with `rows_processed` `NULL` (addendum 2026-10-14).
+- The Gold gate expects **6** rows: the five sources plus `dimensions`.
+- The dataflow itself does not change.
+
+**Alternative: a static calendar, 10 to 20 years ahead.** Rejected. It
+postpones the manual step instead of removing it, leaves
+`is_current_year` wrong after each new year, and adds future years with no
+data to any report filter built on the calendar.
+
+**Consequences.**
+
+- The first Gold run of each year extends the calendar. Existing keys do
+  not change (`year * 100 + month`).
+- The first run in an empty environment loads the dimensions too, so Test
+  and Prod (ADR-021) need no manual step for them.
+- Cost: about 1m20s more per Gold run.
+- **Accepted risk.** A failed dimension refresh does not stop the fact
+  loads, which then run against the dimensions as they were left. The log
+  row is `failed` and the gate fails the run; a rerun corrects it.
+- The orphan-key check requested on 2026-11-30 already existed: check 3 in
+  `spi_validation_checks.sql`.
+
+**Validation — 2026-12-30.** `spi_pl_gold`, run standalone in Dev, run ID
+`876d95bb-148a-4997-8b79-567a4b21014c`: Succeeded in 5m41s. The gate read
+6 rows logged, 0 failed. Calendar 197501–202612, 624 rows, as expected for
+2026. 0 orphan keys, 0 duplicate fact keys. Gold equals Silver:
+
+| IPC (1) | IPI (2) | Energy (3) | Construction (4) | Tax (5) |
+|---|---|---|---|---|
+| 12,558 | 8,505 | 459 | 1,356 | 3,585 |
+
+**Not verified yet:** the change of year (202712, 636 rows), which needs a
+run in 2027, and a failed dimension refresh.
+
 ## ADR-019 — Paid Fabric capacity in Sweden Central
 
 **Date:** 2026-10-16
